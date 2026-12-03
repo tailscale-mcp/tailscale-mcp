@@ -2772,3 +2772,13 @@ Test-only seams that the deletions left without a caller are removed: `server::s
 **Justification:** Q184 keeps any drift that names a field to model out of the unattended loop, because a new field decides the tool contract (here, whether the Service tools return and accept the id, and whether a Service can be addressed by it). Once Frank approves, the fix is Q190's list with this file and its ETag, plus `id` on `VipServiceInfo` in `crates/tailscale-rest/src/models/service.rs` (read-only, so `VipServiceInfoPut` must not send it) and the Service rows of `docs/research/control-plane-api.md`. A later run that sees a different served sha256 has new drift to report; the same sha256 is this entry.
 **Outcome:** pending Frank
 **Ref:** local fetch of the schema URL in `.github/workflows/schema-drift.yml`; drift test run in a worktree of 38de38a
+
+## Q195 — github-maintainer/advisories — assumption
+
+**Question:** On 2026-12-03 CI went red on `main` (run 47187810772, the Q194 docs commit): the Dependency policy job's `cargo deny` reports `pin-project-lite` 0.2.17 in `Cargo.lock` as yanked. Does the loop take the update, and does it call for a release?
+**Options considered:** `cargo update -p pin-project-lite` and push as `chore(deps)` / leave `main` red for an interactive session
+**Chosen:** Take 0.2.19 (the newest that fits Rust 1.100) and push it as `chore(deps)`, with no release. `cargo deny check`, fmt, clippy and the workspace and doc tests all pass locally.
+**Decided-by:** agent
+**Justification:** As with Q191 and Q192, a red `main` blocks every later tag (Q174, Q180), and a one-crate lockfile bump of a patch release carries no judgement. A yank is not a vulnerability report, and the shipped 2.1.0 binaries and image are already built, so nothing a user runs changes; the bump ships with the next real release.
+**Outcome:** applied
+**Ref:** CI run 47187810772, job Dependency policy

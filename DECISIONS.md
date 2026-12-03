@@ -2762,3 +2762,13 @@ Test-only seams that the deletions left without a caller are removed: `server::s
 **Justification:** Q190's reasoning holds unchanged, and the new hunks need nothing the drift test or the error mapping does not already cover. Once Frank approves, the fix is Q190's list with this file and its ETag, plus an optional note on the pending-user rule in the `/users/{userId}/role` row of `docs/research/control-plane-api.md`. A later run that sees a different served sha256 has new drift to report; the same sha256 is this entry.
 **Outcome:** assumed
 **Ref:** local fetch of the schema URL in `.github/workflows/schema-drift.yml`; `crates/tailscale-mcp/src/error.rs` (`impl From<tailscale_rest::ApiError> for ToolError`)
+
+## Q194 — github-maintainer/schema-drift — scope
+
+**Question:** On 2026-12-03 the served description changed again (sha256 `406cf38b97f5d251409c8dea9924affb83b13db52536063274318eda2d005ce8`, 6811 lines; Q193's was `2d636509…8e066eec`). Besides the Q190 and Q193 hunks, `VIPServiceInfo` gains a read-only `id` property: a stable Service identifier that, unlike the name, survives a rename (example `vrf411111111CNTRL`). Does the loop model it?
+**Options considered:** add `id` to `VipServiceInfo` and re-vendor now / keep holding and report it for Frank
+**Chosen:** Keep holding and report. With the served file in place, `cargo test -p tailscale-rest --test schema_drift` fails 3 of 12: `the_https_setting_is_called_two_things` (Q190), and `every_property_the_description_has_is_modelled` plus `a_property_dropped_from_a_model_is_a_failure`, which name `VIPServiceInfo is missing id` and `VIPServiceInfoPut is missing id`.
+**Decided-by:** agent
+**Justification:** Q184 keeps any drift that names a field to model out of the unattended loop, because a new field decides the tool contract (here, whether the Service tools return and accept the id, and whether a Service can be addressed by it). Once Frank approves, the fix is Q190's list with this file and its ETag, plus `id` on `VipServiceInfo` in `crates/tailscale-rest/src/models/service.rs` (read-only, so `VipServiceInfoPut` must not send it) and the Service rows of `docs/research/control-plane-api.md`. A later run that sees a different served sha256 has new drift to report; the same sha256 is this entry.
+**Outcome:** pending Frank
+**Ref:** local fetch of the schema URL in `.github/workflows/schema-drift.yml`; drift test run in a worktree of 38de38a

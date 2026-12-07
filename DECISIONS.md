@@ -2782,3 +2782,13 @@ Test-only seams that the deletions left without a caller are removed: `server::s
 **Justification:** As with Q191 and Q192, a red `main` blocks every later tag (Q174, Q180), and a one-crate lockfile bump of a patch release carries no judgement. A yank is not a vulnerability report, and the shipped 2.1.0 binaries and image are already built, so nothing a user runs changes; the bump ships with the next real release.
 **Outcome:** applied
 **Ref:** CI run 47187810772, job Dependency policy
+
+## Q196 — github-maintainer/advisories — assumption
+
+**Question:** On 2026-12-07 a local `cargo deny check` (the weekly Advisories run had not fired yet) fails on RUSTSEC-2026-0649 and RUSTSEC-2026-0650, both against `serde_json` 1.0.151, both fixed in 1.0.157. Unlike Q186 and Q192, is this a `fix` that makes a release due, and does it need a failing `test(...)` commit first?
+**Options considered:** `chore(deps)` and hold the release / `fix(deps)` and cut 2.1.1 / write a process-boundary stack-overflow test first
+**Chosen:** `fix(deps)`, lockfile only (`cargo update -p serde_json` moves nothing else), and release 2.1.1 once CI is green. No separate test commit.
+**Decided-by:** agent
+**Justification:** The same test as Q186 and Q192, with the opposite answer. RUSTSEC-2026-0650 overflows the stack while parsing a `Value` from untrusted text, through the `$serde_json::private::RawValue` key, which exists only with the `raw_value` feature. `cargo tree -p tailscale-mcp -e normal,features -i serde_json` shows axum turns `raw_value` on in the shipped build, and the shipped Streamable HTTP transport (`crates/tailscale-mcp/src/http.rs`, rmcp `transport-streamable-http-server`) parses each request body into JSON-RPC types that hold `Value`. So one crafted POST can abort the server: a user-facing denial of service. A stack overflow aborts the test process, so a red test would need a spawned server; the failing check is `cargo deny`, as for 498fc15 and fec73c8, which also shipped without a test commit.
+**Outcome:** applied
+**Ref:** https://rustsec.org/advisories/RUSTSEC-2026-0650; https://rustsec.org/advisories/RUSTSEC-2026-0649

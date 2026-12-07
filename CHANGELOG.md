@@ -3,6 +3,24 @@
 Every release of `tailscale-mcp`, newest first. Generated from the commit
 history by [git-cliff](https://git-cliff.org); do not edit by hand.
 
+## 2.1.1 — 2026-12-07
+
+### Fixed
+
+- Take serde_json 1.0.157 for RUSTSEC-2026-0649 and 0650 (Q196)
+
+### Documentation
+
+- Record why the 2026-11-19 drift waits for Frank (Q190)
+- Record the 2026-11-26 drift, still waiting on Q190 (Q193)
+- Record the 2026-12-03 drift, a new Service id field waits for Frank (Q194)
+
+### Housekeeping
+
+- Ignore RUSTSEC-2026-0543, chrono unmaintained via rmcp (Q191)
+- Take url 2.5.9 for RUSTSEC-2026-0592, Url::origin unreachable here (Q192)
+- Take pin-project-lite 0.2.19, 0.2.17 was yanked (Q195)
+
 ## 2.1.0 — 2026-11-13
 
 ### Documentation

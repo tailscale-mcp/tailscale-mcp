@@ -2792,3 +2792,13 @@ Test-only seams that the deletions left without a caller are removed: `server::s
 **Justification:** The same test as Q186 and Q192, with the opposite answer. RUSTSEC-2026-0650 overflows the stack while parsing a `Value` from untrusted text, through the `$serde_json::private::RawValue` key, which exists only with the `raw_value` feature. `cargo tree -p tailscale-mcp -e normal,features -i serde_json` shows axum turns `raw_value` on in the shipped build, and the shipped Streamable HTTP transport (`crates/tailscale-mcp/src/http.rs`, rmcp `transport-streamable-http-server`) parses each request body into JSON-RPC types that hold `Value`. So one crafted POST can abort the server: a user-facing denial of service. A stack overflow aborts the test process, so a red test would need a spawned server; the failing check is `cargo deny`, as for 498fc15 and fec73c8, which also shipped without a test commit.
 **Outcome:** applied
 **Ref:** https://rustsec.org/advisories/RUSTSEC-2026-0650; https://rustsec.org/advisories/RUSTSEC-2026-0649
+
+## Q197 — github-maintainer/advisories — assumption
+
+**Question:** On 2026-12-09 a local `cargo deny check` fails: `serde`, `serde_core` and `serde_derive` 1.0.229 in `Cargo.lock` are yanked. serde 1.0.230 came out on 2026-12-08. CI on `main` (4c45e60) is still green, because no run has checked since the yank. Does the loop take the update, and does it call for a release?
+**Options considered:** `cargo update -p serde -p serde_core -p serde_derive` and push as `chore(deps)` / wait for the weekly Advisories run to go red
+**Chosen:** Take 1.0.230 for the three crates (nothing else moves) and push it as `chore(deps)`, with no release. `cargo deny check`, fmt, clippy and the workspace and doc tests all pass locally.
+**Decided-by:** agent
+**Justification:** The same call as Q195: a yank is not a vulnerability report, and the shipped 2.1.1 binaries and image are already built, so nothing a user runs changes. Taking it now keeps the next Advisories run and `ci.yml` green, so the next real change can tag (Q174, Q180). The bump ships with the next real release.
+**Outcome:** applied
+**Ref:** local `cargo deny check` on 4c45e60; https://crates.io/crates/serde/1.0.230

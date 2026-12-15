@@ -3,6 +3,20 @@
 Every release of `tailscale-mcp`, newest first. Generated from the commit
 history by [git-cliff](https://git-cliff.org); do not edit by hand.
 
+## 2.1.2 — 2026-12-15
+
+### Fixed
+
+- Say a write whose answer was lost may have been applied (Q198)
+
+### Tests
+
+- A write whose answer was lost says it may have been applied
+
+### Housekeeping
+
+- Take serde 1.0.230, 1.0.229 was yanked (Q197)
+
 ## 2.1.1 — 2026-12-07
 
 ### Fixed

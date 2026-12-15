@@ -55,6 +55,9 @@ pub struct Response {
     pub delay: std::time::Duration,
     /// Send it without a `Content-Length`, the way a streamed answer arrives.
     pub chunked: bool,
+    /// Read the request, then close the connection without answering: a
+    /// write that was carried out and whose answer was lost.
+    pub hang_up: bool,
 }
 
 impl Response {
@@ -66,6 +69,7 @@ impl Response {
             body: serde_json::to_string(&body).unwrap_or_else(|_| "null".to_owned()),
             delay: std::time::Duration::ZERO,
             chunked: false,
+            hang_up: false,
         }
     }
 
@@ -88,6 +92,7 @@ impl Response {
             body: body.into(),
             delay: std::time::Duration::ZERO,
             chunked: false,
+            hang_up: false,
         }
     }
 
@@ -99,6 +104,7 @@ impl Response {
             body: String::new(),
             delay: std::time::Duration::ZERO,
             chunked: false,
+            hang_up: false,
         }
     }
 
@@ -122,6 +128,14 @@ impl Response {
     pub fn chunked(mut self) -> Self {
         self.chunked = true;
         self
+    }
+
+    /// Hang up instead of answering. The request is still recorded.
+    pub fn hang_up() -> Self {
+        Self {
+            hang_up: true,
+            ..Self::empty()
+        }
     }
 }
 
@@ -321,6 +335,13 @@ async fn serve(mut stream: TcpStream, state: Arc<Mutex<State>>) -> std::io::Resu
                 )
             })
         };
+
+        if response.hang_up {
+            if let Ok(mut state) = state.lock() {
+                state.serving -= 1;
+            }
+            return Ok(());
+        }
 
         // Outside the lock: the point of the delay is that other connections
         // keep being served while this one waits.

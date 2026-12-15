@@ -1422,6 +1422,7 @@ mod tests {
                 body: hujson.to_owned(),
                 delay: Duration::ZERO,
                 chunked: false,
+                hang_up: false,
             }
             .with_header("etag", "\"abc123\""),
         );

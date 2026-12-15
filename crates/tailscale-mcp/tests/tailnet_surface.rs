@@ -129,6 +129,48 @@ async fn a_control_plane_that_cannot_be_reached_is_the_surface_being_unavailable
 }
 
 #[tokio::test]
+async fn a_write_whose_answer_was_lost_says_it_may_have_been_applied() {
+    // The control plane reads the whole request, creates the webhook, and
+    // hangs up. Calling that "could not be sent" or "unavailable" invites a
+    // retry, and a retried create is a second webhook (issue #4).
+    let webhooks = "/api/v2/tailnet/-/webhooks";
+    let harness = Setup::new()
+        .toolsets("tailnet-webhooks")
+        .tier(tailscale_mcp::meta::Tier::Write)
+        .api_answers("POST", webhooks, Response::hang_up())
+        .await
+        .start()
+        .await;
+
+    let error = harness
+        .call_err(
+            "tailnet_webhook_create",
+            json!({"endpoint_url": "https://hooks.example.net/s4", "subscriptions": ["nodeCreated"]}),
+        )
+        .await;
+
+    assert_eq!(error["code"], json!("api_error"), "{error:#?}");
+    let message = error["message"].as_str().unwrap_or_default();
+    assert!(
+        message.contains("was sent") && !message.contains("could not be sent"),
+        "the request did leave: {error:#?}"
+    );
+    assert!(
+        error["hint"]
+            .as_str()
+            .is_some_and(|h| h.contains("may have been applied")),
+        "the caller should read back before retrying: {error:#?}"
+    );
+    assert_eq!(
+        harness.control_plane().request_count(),
+        1,
+        "a POST must not be sent twice"
+    );
+
+    harness.shutdown().await;
+}
+
+#[tokio::test]
 async fn without_a_credential_the_tailnet_tools_are_absent_and_the_session_is_told_why() {
     // `control_plane.rs` asserted this through the context, where the missing
     // client carries a sentence naming `TAILSCALE_API_KEY`. Through a session

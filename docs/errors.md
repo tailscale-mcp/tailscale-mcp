@@ -32,7 +32,7 @@ key that appeared in a command's standard error reaches the caller as
 | Code | What happened | What to do |
 |---|---|---|
 | `cli_failed` | The `tailscale` binary ran and exited non-zero. | Read `stderr`, which is the command's own. This is the code for a Tailscale-level refusal that has no more specific code here. |
-| `api_error` | The control plane returned a status this server does not model more precisely. | Read `status` and `message`. |
+| `api_error` | The control plane returned a status this server does not model more precisely, or a write was sent and its answer was lost. | Read `status` and `message`. A write whose answer was lost has no `status`, and its `hint` says it may have been applied: read the current state back before retrying it. |
 | `timeout` | The operation did not finish inside its budget. | Ask for less: a smaller count of probes, a narrower filter. Every long-running command here is bounded on purpose. |
 | `not_permitted` | The tool exists, but this server was not started with the tier or toolset that permits it. | The `hint` names the flag that would offer it — `--allow-write`, `--allow-destructive`, or `--toolsets +<name>`. This is an operator's decision, not something a caller can pass an argument to change. |
 | `needs_operator` | The local node refuses the command because this user is not its configured operator. | Run the server as the operator, or set one with `tailscale set --operator`. |

@@ -2802,3 +2802,13 @@ Test-only seams that the deletions left without a caller are removed: `server::s
 **Justification:** The same call as Q195: a yank is not a vulnerability report, and the shipped 2.1.1 binaries and image are already built, so nothing a user runs changes. Taking it now keeps the next Advisories run and `ci.yml` green, so the next real change can tag (Q174, Q180). The bump ships with the next real release.
 **Outcome:** applied
 **Ref:** local `cargo deny check` on 4c45e60; https://crates.io/crates/serde/1.0.230
+
+## Q198 — github-maintainer/issue-4 — tradeoff
+
+**Question:** Issue #4: a `POST` that reached the control plane and lost its answer is reported as `backend_unavailable`, "could not be sent". The reporter suggests a new `outcome_unknown` code. Add one, or fix it inside the existing vocabulary?
+**Options considered:** a new `ErrorCode::OutcomeUnknown` and a new `ApiError` variant / keep both sets, tell the two transport cases apart with `reqwest::Error::is_connect`, and map a lost write to `api_error` with a hint
+**Chosen:** The second. `ApiError::Transport` now says "was sent, but the answer was lost" when the error is not a connect error, `ApiError::may_have_been_applied` is true for such a failure on a `POST` or `PATCH`, and the server maps that to `api_error` with a hint to read back before retrying. A refused or unreachable connection stays `backend_unavailable`. Released as a patch.
+**Decided-by:** agent
+**Justification:** `docs/errors.md` promises the codes "do not change within a major version", and `tailscale-rest` is published in lockstep at 2.x with `ApiError` exhaustive, so a new code or variant is a 3.0 question. `api_error` already covers an answer that could not be read (`Malformed`), and unlike `backend_unavailable` it does not invite a retry. A timed-out write has the same unknown outcome, but its message makes no false claim, so it is left as it is.
+**Outcome:** applied
+**Ref:** https://github.com/tailscale-mcp/tailscale-mcp/issues/4

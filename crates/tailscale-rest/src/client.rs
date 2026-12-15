@@ -594,7 +594,7 @@ async fn read_body(
 /// `GET`, `HEAD`, `PUT` and `DELETE` are defined to be idempotent and `POST`
 /// and `PATCH` are not, so this needs no table of its own: minting an auth key
 /// is a `POST` because minting twice is two keys.
-fn idempotence(method: &reqwest::Method) -> Idempotence {
+pub(crate) fn idempotence(method: &reqwest::Method) -> Idempotence {
     match *method {
         reqwest::Method::POST | reqwest::Method::PATCH => Idempotence::Once,
         _ => Idempotence::Repeatable,

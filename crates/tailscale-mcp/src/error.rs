@@ -378,6 +378,16 @@ impl From<tailscale_rest::ApiError> for ToolError {
                 status, message, ..
             } => Self::api_error(*status, message),
 
+            // A write that was sent and whose answer was lost. The control
+            // plane is not unavailable, and a caller told it is would retry
+            // and do the write twice.
+            Api::Transport { .. } if error.may_have_been_applied() => {
+                Self::new(ErrorCode::ApiError, error.to_string()).with_hint(
+                    "The request reached the control plane and may have been applied. \
+                     Read the current state back before retrying, or the change may be made twice.",
+                )
+            }
+
             // A request that never became a response. The tailnet surface is
             // there and unreachable, which is what this code is for.
             Api::Transport { .. } => {

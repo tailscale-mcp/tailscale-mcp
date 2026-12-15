@@ -24,8 +24,10 @@ pub enum ApiError {
         retry_after: Option<Duration>,
     },
 
-    /// The request never became a response: no route, refused, TLS, a reset.
-    #[error("{request} could not be sent: {source}")]
+    /// The request never became a response. Either it never left (no route,
+    /// refused, TLS), or it was sent and the connection closed before the
+    /// answer arrived whole, which for a write is [`Self::may_have_been_applied`].
+    #[error("{request} {}: {source}", if source.is_connect() { "could not be sent" } else { "was sent, but the answer was lost" })]
     Transport {
         request: String,
         #[source]
@@ -77,6 +79,21 @@ impl ApiError {
             Self::Status { status, .. } => Some(*status),
             _ => None,
         }
+    }
+
+    /// Whether a write may have been carried out though this call failed: it
+    /// reached the control plane, HTTP does not let it be repeated, and its
+    /// answer was lost. A caller should read back before trying again.
+    pub fn may_have_been_applied(&self) -> bool {
+        let Self::Transport { request, source } = self else {
+            return false;
+        };
+        // `request` is `METHOD /path`, as the client describes every call.
+        !source.is_connect()
+            && request
+                .split_once(' ')
+                .and_then(|(method, _)| method.parse().ok())
+                .is_some_and(|method| crate::client::idempotence(&method) == Idempotence::Once)
     }
 
     /// Whether asking again could plausibly work.

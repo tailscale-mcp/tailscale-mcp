@@ -743,6 +743,19 @@ mod tests {
     }
 
     #[test]
+    fn a_write_that_ran_out_of_budget_says_it_may_have_been_applied() {
+        // The control plane may have taken the write before the budget ran
+        // out. "Raise the timeout" alone invites a second create.
+        let error = ToolError::from(ApiError::Timeout {
+            request: "POST /api/v2/tailnet/-/webhooks".to_owned(),
+            budget: Duration::from_secs(30),
+        });
+        assert_eq!(error.code, ErrorCode::Timeout);
+        let hint = error.hint.as_deref().unwrap_or_default();
+        assert!(hint.contains("may have been applied"), "{hint}");
+    }
+
+    #[test]
     fn codes_serialise_as_their_documented_strings() {
         for code in ErrorCode::ALL {
             let json = serde_json::to_string(code).expect("codes serialise");

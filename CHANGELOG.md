@@ -3,6 +3,16 @@
 Every release of `tailscale-mcp`, newest first. Generated from the commit
 history by [git-cliff](https://git-cliff.org); do not edit by hand.
 
+## 2.1.3 — 2026-12-16
+
+### Fixed
+
+- Say a write that ran out of budget may have been applied (Q199)
+
+### Tests
+
+- A write that ran out of budget says it may have been applied
+
 ## 2.1.2 — 2026-12-15
 
 ### Fixed

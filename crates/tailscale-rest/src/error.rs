@@ -82,18 +82,20 @@ impl ApiError {
     }
 
     /// Whether a write may have been carried out though this call failed: it
-    /// reached the control plane, HTTP does not let it be repeated, and its
-    /// answer was lost. A caller should read back before trying again.
+    /// may have reached the control plane, HTTP does not let it be repeated,
+    /// and its answer was lost or never came inside the budget. A caller
+    /// should read back before trying again.
     pub fn may_have_been_applied(&self) -> bool {
-        let Self::Transport { request, source } = self else {
-            return false;
+        let request = match self {
+            Self::Transport { request, source } if !source.is_connect() => request,
+            Self::Timeout { request, .. } => request,
+            _ => return false,
         };
         // `request` is `METHOD /path`, as the client describes every call.
-        !source.is_connect()
-            && request
-                .split_once(' ')
-                .and_then(|(method, _)| method.parse().ok())
-                .is_some_and(|method| crate::client::idempotence(&method) == Idempotence::Once)
+        request
+            .split_once(' ')
+            .and_then(|(method, _)| method.parse().ok())
+            .is_some_and(|method| crate::client::idempotence(&method) == Idempotence::Once)
     }
 
     /// Whether asking again could plausibly work.

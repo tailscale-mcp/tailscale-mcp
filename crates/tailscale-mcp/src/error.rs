@@ -322,6 +322,11 @@ impl ToolError {
 const TOO_LARGE_HINT: &str =
     "Narrow the request, or raise TAILSCALE_MCP_MAX_RESULT_BYTES on the server.";
 
+/// A write that failed after it may have reached the control plane, whether
+/// its answer was lost or the budget ran out first.
+const MAY_HAVE_BEEN_APPLIED: &str = "The write may have been applied before this failed. \
+     Read the current state back before retrying, or the change may be made twice.";
+
 /// A control-plane failure, in the vocabulary a client can branch on.
 ///
 /// `tailscale_rest` deliberately names its variants for what happened rather
@@ -382,10 +387,7 @@ impl From<tailscale_rest::ApiError> for ToolError {
             // plane is not unavailable, and a caller told it is would retry
             // and do the write twice.
             Api::Transport { .. } if error.may_have_been_applied() => {
-                Self::new(ErrorCode::ApiError, error.to_string()).with_hint(
-                    "The request reached the control plane and may have been applied. \
-                     Read the current state back before retrying, or the change may be made twice.",
-                )
+                Self::new(ErrorCode::ApiError, error.to_string()).with_hint(MAY_HAVE_BEEN_APPLIED)
             }
 
             // A request that never became a response. The tailnet surface is
@@ -394,6 +396,10 @@ impl From<tailscale_rest::ApiError> for ToolError {
                 Self::backend_unavailable("the control plane", &error.to_string())
             }
 
+            // Raising the timeout and sending a write again could make it twice.
+            Api::Timeout { request, budget } if error.may_have_been_applied() => {
+                Self::timeout(request, budget.as_secs(), "").with_hint(MAY_HAVE_BEEN_APPLIED)
+            }
             Api::Timeout { request, budget } => Self::timeout(request, budget.as_secs(), ""),
 
             // Deliberately not `result_too_large`, whose message states an

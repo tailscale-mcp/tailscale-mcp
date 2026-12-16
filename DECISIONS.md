@@ -2812,3 +2812,13 @@ Test-only seams that the deletions left without a caller are removed: `server::s
 **Justification:** `docs/errors.md` promises the codes "do not change within a major version", and `tailscale-rest` is published in lockstep at 2.x with `ApiError` exhaustive, so a new code or variant is a 3.0 question. `api_error` already covers an answer that could not be read (`Malformed`), and unlike `backend_unavailable` it does not invite a retry. A timed-out write has the same unknown outcome, but its message makes no false claim, so it is left as it is.
 **Outcome:** applied
 **Ref:** https://github.com/tailscale-mcp/tailscale-mcp/issues/4
+
+## Q199 — github-maintainer/issue-4 — scope
+
+**Question:** The #4 reporter confirmed 2.1.2 and pointed out that a `POST` or `PATCH` that runs out of budget maps to `timeout` with the hint "Raise the timeout, or narrow what the call asks for.", which invites a resend of a write that may already have been applied. Q198 left the timed-out write alone. Change it now?
+**Options considered:** leave it (the message makes no false claim) / keep the `timeout` code and give a timed-out write the same read-back hint as a lost one
+**Chosen:** The second. `ApiError::may_have_been_applied` is now also true for `Timeout` on a `POST` or `PATCH`, and the server maps that to `timeout` with the shared read-back hint. Released as a patch.
+**Decided-by:** agent
+**Justification:** Q198 judged the message, but the hint is what a client acts on, and this one told it to repeat a non-repeatable write. The code set and `ApiError`'s variants do not change, so it stays inside 2.x (`docs/errors.md`). A timeout during connect also gets the hint; "may" stays true there, and reading back first costs one call.
+**Outcome:** applied
+**Ref:** https://github.com/tailscale-mcp/tailscale-mcp/issues/4#issuecomment-7775770041
